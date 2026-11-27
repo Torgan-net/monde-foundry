@@ -11,7 +11,7 @@ SWADE Vehicle propose une **fiche alternative pour les acteurs de type Véhicule
 La fiche sépare deux moments.
 
 - **Conception** : on définit le véhicule une fois. On y règle la fiche technique, les postes, les soutiens, les armes, les mods, la cargaison et l'énergie.
-- **Passerelle** : on joue avec, en combat ou en poursuite. On y trouve les postes occupés et leurs jets, l'état du véhicule, les Blessures, le bouclier, l'énergie et le journal.
+- **Utilisation** : on joue avec, en combat ou en poursuite. On y trouve les postes occupés et leurs jets, l'état du véhicule, les Blessures, le bouclier, l'énergie et le journal.
 
 Le **cadenas** de l'en-tête verrouille la fiche pour éviter les modifications accidentelles. Le menu **Ajustements** permet de *forcer* les valeurs calculées (Classe, Échelle, Blessures max) quand la règle automatique ne convient pas.
 
@@ -68,7 +68,7 @@ Quand une instance ne sert plus au véhicule (occupant retiré ou remplacé, sou
 
 Un manque d'équipage (effectif à bord inférieur à l'équipage requis) est signalé. Les soutiens comptent dans l'effectif.
 
-### Jets d'un poste (Passerelle)
+### Jets d'un poste (Utilisation)
 
 Chaque poste propose ses jets, avec le nom de l'occupant :
 
@@ -106,7 +106,7 @@ Un poste peut avoir **plusieurs soutiens** : par exemple des servants de tourell
 
 « Supprimer » efface le soutien et son bonus éventuellement en attente.
 
-### Jet d'un soutien (Passerelle)
+### Jet d'un soutien (Utilisation)
 
 Chaque soutien a son bouton.
 
@@ -130,7 +130,7 @@ Si l'acteur du soutien est introuvable (supprimé, par exemple), le module avert
 
 ### Cumul
 
-Les bonus des différents soutiens d'un poste **s'additionnent**, avec un plafond de **+4**. Les échecs critiques se déduisent. La Passerelle affiche le total en attente (« soutien +3 au prochain jet »). Le prochain jet de l'occupant consomme l'ensemble des bonus.
+Les bonus des différents soutiens d'un poste **s'additionnent**, avec un plafond de **+4**. Les échecs critiques se déduisent. L'onglet Utilisation affiche le total en attente (« soutien +3 au prochain jet »). Le prochain jet de l'occupant consomme l'ensemble des bonus.
 
 ### Anciens véhicules
 

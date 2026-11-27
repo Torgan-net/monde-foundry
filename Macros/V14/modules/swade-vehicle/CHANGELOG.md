@@ -1,5 +1,9 @@
 # Journal des versions
 
+## 0.7.4
+
+- L'onglet « Passerelle » devient « Utilisation », plus générique (du skateboard à la station spatiale). Il fait la paire avec « Conception ».
+
 ## 0.7.3
 
 - Taille négative autorisée pour les petits véhicules (scooter, planche à roulettes…), jusqu'à −4 (Minuscule) ; l'Échelle et les Blessures suivent la table des Tailles.

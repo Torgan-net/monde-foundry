@@ -13,7 +13,7 @@ export function onSwitchTab(event, target) {
 export function onToggleLock() {
   if (!game.user.isGM) return;
   this._locked = !this._locked;
-  this._tab = this._locked ? "passerelle" : "conception";
+  this._tab = this._locked ? "utilisation" : "conception";
   this.render();
 }
 

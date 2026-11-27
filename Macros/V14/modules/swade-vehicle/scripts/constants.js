@@ -1,7 +1,7 @@
 /** Constantes partagées du module : identifiant, version, rôles et types de postes, états, tables par défaut. */
 export const MODULE_ID = "swade-vehicle";
 
-export const VERSION = "0.7.3";
+export const VERSION = "0.7.4";
 
 export const ROLE_BY_TYPE = { pilote: "operator", artilleur: "gunner", autre: "other" };
 

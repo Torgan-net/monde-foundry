@@ -18,7 +18,7 @@ const { HandlebarsApplicationMixin } = foundry.applications.api;
 const { ActorSheetV2 } = foundry.applications.sheets;
 
 export class SwadeVehicleSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
-  _tab = "passerelle";
+  _tab = "utilisation";
 
   _locked = true;
 

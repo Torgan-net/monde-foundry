@@ -1,4 +1,4 @@
-/** Contexte d'affichage de la fiche véhicule (onglets Passerelle, Cargaison, Équipement, Journal, Conception). */
+/** Contexte d'affichage de la fiche véhicule (onglets Utilisation, Cargaison, Équipement, Journal, Conception). */
 
 import { MANEUVER_SKILLS, MODULE_ID, STATUS, TYPE_LABEL, VERSION, maneuverLabel } from "../constants.js";
 import { computeVehicleClasse, computeWeaponClasse, stripClasse, weaponClasseValue } from "../rules/classes.js";
@@ -160,10 +160,10 @@ export async function buildSheetContext(sheet, context) {
     mods: featureFlags.mods ?? ((sys.mods?.max ?? 0) > 0 || modsAll.length > 0),
     energy: !!sys.energy?.enabled
   };
-  if (sheet._tab === "cargaison" && !features.cargo) sheet._tab = "passerelle";
+  if (sheet._tab === "cargaison" && !features.cargo) sheet._tab = "utilisation";
 
   const showConception = isGM && !sheet._locked;
-  if (sheet._tab === "conception" && !showConception) sheet._tab = "passerelle";
+  if (sheet._tab === "conception" && !showConception) sheet._tab = "utilisation";
 
   return Object.assign(context, {
     version: VERSION,
@@ -173,7 +173,7 @@ export async function buildSheetContext(sheet, context) {
     heavyMetal: !!heavyMetalCombat(actor),
     inCombat: !!actorCombat(actor),
     tabs: {
-      passerelle: sheet._tab === "passerelle",
+      utilisation: sheet._tab === "utilisation",
       cargaison: sheet._tab === "cargaison",
       journal: sheet._tab === "journal",
       equipement: sheet._tab === "equipement",

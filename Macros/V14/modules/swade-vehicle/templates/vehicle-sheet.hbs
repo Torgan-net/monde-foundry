@@ -95,7 +95,7 @@
   {{/if}}
 
   <nav class="swv-tabs">
-    <button type="button" data-tab-button data-action="switchTab" data-swv-tab="passerelle" class="{{#if tabs.passerelle}}is-active{{/if}}">Passerelle</button>
+    <button type="button" data-tab-button data-action="switchTab" data-swv-tab="utilisation" class="{{#if tabs.utilisation}}is-active{{/if}}">Utilisation</button>
     {{#if features.cargo}}
     <button type="button" data-tab-button data-action="switchTab" data-swv-tab="cargaison" class="{{#if tabs.cargaison}}is-active{{/if}}">Cargaison</button>
     {{/if}}
@@ -108,7 +108,7 @@
 
   <div class="swv-body">
 
-    {{#if tabs.passerelle}}
+    {{#if tabs.utilisation}}
     <div class="swv-section-head">
       <h2 class="swv-sec">Postes</h2>
       {{#unless isGM}}<span class="swv-hint">seuls les postes de votre personnage sont actifs</span>{{/unless}}

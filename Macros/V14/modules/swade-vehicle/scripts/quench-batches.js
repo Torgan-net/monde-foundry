@@ -61,7 +61,7 @@ Hooks.on("quenchReady", (quench) => {
     describe("Fiche", function () {
       it("La fiche s'affiche dans chaque onglet sans erreur", async () => {
         const sheet = new SwadeVehicleSheet({ document: ship });
-        for (const tab of ["passerelle", "equipement", "journal", "cargaison"]) {
+        for (const tab of ["utilisation", "equipement", "journal", "cargaison"]) {
           sheet._tab = tab;
           await sheet.render({ force: true });
           assert.ok(sheet.element?.querySelector(".swv-body"), `onglet ${tab}`);

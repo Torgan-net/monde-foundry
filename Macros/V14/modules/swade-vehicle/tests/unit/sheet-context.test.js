@@ -31,9 +31,9 @@ function farStar() {
   return v;
 }
 
-test("Contexte de la Passerelle : Classe, caractéristiques, postes, bouclier", async () => {
+test("Contexte de la Utilisation : Classe, caractéristiques, postes, bouclier", async () => {
   const v = farStar();
-  const sheet = { document: v, postes: v.getFlag("swade-vehicle", "postes"), _tab: "passerelle", _locked: true, collapsed: new Set() };
+  const sheet = { document: v, postes: v.getFlag("swade-vehicle", "postes"), _tab: "utilisation", _locked: true, collapsed: new Set() };
   const ctx = await buildSheetContext(sheet, {});
   assert.equal(ctx.displayName, "Far Star");
   assert.equal(ctx.classe, "IV");
@@ -46,7 +46,7 @@ test("Contexte de la Passerelle : Classe, caractéristiques, postes, bouclier", 
   assert.equal(ctx.postes[0].isPilot, true);
   assert.deepEqual(ctx.shield, { key: "shield", value: 3, max: 3 });
   assert.equal(ctx.crewAlert, "Équipage requis : 1 / 4");
-  assert.deepEqual(ctx.tabs, { passerelle: true, cargaison: false, journal: false, equipement: false, conception: false });
+  assert.deepEqual(ctx.tabs, { utilisation: true, cargaison: false, journal: false, equipement: false, conception: false });
 });
 
 test("Contexte de l'onglet Équipement et de la Conception (MJ déverrouillé)", async () => {
@@ -69,7 +69,7 @@ test("Contexte : soutiens multiples d'un poste, acteur affiché, bonus cumulés,
     supports: [{ id: "s1", label: "Servants", count: 10, die: 8, mod: 0 }, { id: "s2", label: "", actor: "Actor.M", count: 0, skill: "" }] }];
   await v.setFlag("swade-vehicle", "postes", postes);
   await v.setFlag("swade-vehicle", "supportBonus", { p1: { s1: { value: 2, label: "Servants" }, s2: { value: 1, label: "Mécano" } } });
-  const ctx = await buildSheetContext({ document: v, postes, _tab: "passerelle", _locked: true, collapsed: new Set() }, {});
+  const ctx = await buildSheetContext({ document: v, postes, _tab: "utilisation", _locked: true, collapsed: new Set() }, {});
   const sup = ctx.postes[0].supports;
   assert.equal(sup.length, 2);
   assert.equal(sup[0].text, "10 pers. · d8 + dé Joker");
