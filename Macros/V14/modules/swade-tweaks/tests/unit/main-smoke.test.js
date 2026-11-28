@@ -77,14 +77,10 @@ test("setup : enregistré pour modifier la classe du suivi de combat", () => {
   assert.ok(handler("once", "setup"));
 });
 
-test("init : enregistre les réglages d'affichage (portée client)", () => {
+test("init : réglage turnHooks enregistré (monde, actif par défaut)", () => {
   handler("once", "init")();
-  const def = game.settings.registered.get("swade-tweaks.fixStatusColors");
-  assert.ok(def);
-  assert.equal(def.scope, "client");
-});
-
-test("ready : applique les corrections d'affichage", () => {
-  handler("once", "ready")();
-  assert.ok(document.body.classList.contains("swade-tweaks--status-colors"));
+  const r = game.settings.registered.find((x) => x.key === "turnHooks");
+  assert.ok(r);
+  assert.equal(r.data.scope, "world");
+  assert.equal(r.data.default, true);
 });

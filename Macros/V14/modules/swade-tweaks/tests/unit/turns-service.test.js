@@ -9,6 +9,8 @@ import { WRITE_FLAG } from "../../scripts/constants.js";
 beforeEach(() => installFoundryStubs());
 
 function scene(options = {}) {
+  options = { round: 1, ...options };
+  const { round } = options; delete options.round;
   const ada = makeCombatant({ id: "ada", name: "Ada" });
   const bran = makeCombatant({ id: "bran", name: "Bran", group: "g1" });
   const cole = makeCombatant({ id: "cole", name: "Cole", group: "g1" });
@@ -19,6 +21,7 @@ function scene(options = {}) {
     turn: 1,
     ...options
   });
+  combat.round = round;
   return { combat, ada, bran, cole };
 }
 
@@ -46,15 +49,14 @@ test("setActiveCombatant : écrit le tour, marqué comme écriture du module", a
   const { combat, bran } = scene();
   assert.equal(await setActiveCombatant(bran), true);
   assert.equal(combat.writes.length, 1);
-  assert.deepEqual(combat.writes[0].changes, { turn: 0 });
-  assert.equal(combat.writes[0].options.direction, -1);
+  assert.deepEqual(combat.writes[0].changes, { round: 1, turn: 0 });
   assert.equal(combat.writes[0].options[WRITE_FLAG], true);
 });
 
 test("setActiveCombatant : suiveur absent de l'ordre → curseur sur le meneur", async () => {
   const { combat, cole } = scene({ order: ["ada", "bran"], turn: 0 });
   await setActiveCombatant(cole);
-  assert.deepEqual(combat.writes[0].changes, { turn: 1 });
+  assert.equal(combat.writes[0].changes.turn, 1);
 });
 
 test("setActiveCombatant : aucune écriture si déjà actif", async () => {
@@ -100,7 +102,7 @@ test("entrée de menu : le clic déplace le curseur (signature v14 : event, targ
   const { combat } = scene();
   const entry = activeCombatantMenuEntry({ viewed: combat });
   await entry.onClick({}, makeRow({ groupId: "g1" }));
-  assert.deepEqual(combat.writes[0].changes, { turn: 0 });
+  assert.equal(combat.writes[0].changes.turn, 0);
 });
 
 // --- 1.2.1 : ajout direct dans la classe du suivi (nom de hook inconnu) ---
@@ -137,4 +139,36 @@ test("patchTrackerMenus : idempotent, une seule entrée même appliqué deux foi
 
 test("patchTrackerMenus : classe absente → rien", () => {
   assert.deepEqual(patchTrackerMenus(null), []);
+});
+
+// --- 1.3.0 : le clic droit se comporte comme « tour suivant » pour SWADE Tools ---
+test("setActiveCombatant : émet combatTurn avant l'écriture, comme nextTurn, en sens avant", async () => {
+  const hooks = installFoundryStubs();
+  const { combat, bran } = scene();
+  await setActiveCombatant(bran);
+  const call = hooks.callAll.find((c) => c.name === "combatTurn");
+  assert.ok(call, "combatTurn non émis");
+  assert.equal(call.args[0], combat);
+  assert.deepEqual(call.args[1], { round: 1, turn: 0 });
+  assert.equal(call.args[2].direction, 1);
+  assert.equal(combat.writes[0].options.direction, 1);
+});
+
+test("setActiveCombatant : les modifications faites par un écouteur de combatTurn sont écrites", async () => {
+  const hooks = installFoundryStubs();
+  globalThis.Hooks.callAll = (name, combat, data, opts) => {
+    hooks.callAll.push({ name });
+    if (name === "combatTurn") { opts.autre = "x"; }
+  };
+  const { combat, bran } = scene();
+  await setActiveCombatant(bran);
+  assert.equal(combat.writes[0].options.autre, "x");
+});
+
+test("setActiveCombatant : réglage désactivé → pas de combatTurn, sens réel", async () => {
+  const hooks = installFoundryStubs({ settings: { "swade-tweaks.turnHooks": false } });
+  const { combat, bran } = scene();
+  await setActiveCombatant(bran);
+  assert.ok(!hooks.callAll.some((c) => c.name === "combatTurn"));
+  assert.equal(combat.writes[0].options.direction, -1);
 });

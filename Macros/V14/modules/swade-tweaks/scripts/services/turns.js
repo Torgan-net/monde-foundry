@@ -4,7 +4,9 @@
  */
 import { computeTurnChange } from "../rules/turn-order.js";
 import { getLeader, groupOf } from "./groups.js";
-import { WRITE_FLAG } from "../constants.js";
+import { MODULE_ID, WRITE_FLAG } from "../constants.js";
+
+export const TURN_HOOKS_SETTING = "turnHooks";
 
 export const MENU_LABEL = "Définir comme combattant actif";
 const MENU_ICON = '<i class="fa-solid fa-location-crosshairs"></i>';
@@ -53,10 +55,18 @@ export async function setActiveCombatant(combatant) {
   if (!game.user.isGM) return false;
   const change = turnChangeFor(combatant);
   if (!change) return false;
-  await combatant.parent.update(
-    { turn: change.turn },
-    { direction: change.direction, [WRITE_FLAG]: true }
-  );
+  const combat = combatant.parent;
+  const updateData = { round: combat.round, turn: change.turn };
+  if (game.settings.get(MODULE_ID, TURN_HOOKS_SETTING)) {
+    // Même séquence que Combat#nextTurn : hook combatTurn (modifiable), puis écriture en sens avant.
+    // Les modules qui écoutent combatTurn (SWADE Tools…) jouent ainsi leur début de tour.
+    // Pas d'avance du temps du monde : on désigne un combattant, on ne fait pas passer un tour.
+    const updateOptions = { direction: 1, [WRITE_FLAG]: true };
+    Hooks.callAll("combatTurn", combat, updateData, updateOptions);
+    await combat.update(updateData, updateOptions);
+  } else {
+    await combat.update(updateData, { direction: change.direction, [WRITE_FLAG]: true });
+  }
   return true;
 }
 
