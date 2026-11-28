@@ -70,14 +70,15 @@ export async function crewUuidFor(vehicle, uuid) {
   return created.uuid;
 }
 
-/** Acteurs référencés par un véhicule : occupants, acteurs de soutien, membres d'équipage natifs. */
-export function referencedActors(postes, members = []) {
+/** Acteurs référencés par un véhicule : occupants, acteurs de soutien, membres d'équipage natifs, passagers. */
+export function referencedActors(postes, members = [], passengers = []) {
   const set = new Set();
   for (const p of postes ?? []) {
     if (p.occupant) set.add(p.occupant);
     for (const s of normalizeSupports(p)) if (s.actor) set.add(s.actor);
   }
   for (const m of members ?? []) if (m?.uuid) set.add(m.uuid);
+  for (const u of passengers ?? []) if (u) set.add(u);
   return set;
 }
 

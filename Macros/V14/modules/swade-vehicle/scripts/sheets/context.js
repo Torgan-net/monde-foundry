@@ -11,6 +11,7 @@ import { CRIT_MAX } from "../rules/tables.js";
 import { powerMods, powerState, powerSystems } from "../services/energy.js";
 import { actorFromUuid, actorStatuses, effectiveScale, effectsOn, findSkill, tokenImg } from "../services/foundry-utils.js";
 import { actorCombat, heavyMetalCombat } from "../services/heavy-metal.js";
+import { getPassengers, passengerLoadOf } from "../services/passengers.js";
 import { shieldInfo } from "../services/shield.js";
 import { supportSkillKey, supportSkillOptions, supportSkillText } from "../services/support.js";
 import { vehicleWoundsValue } from "../services/wounds.js";
@@ -226,6 +227,8 @@ export async function buildSheetContext(sheet, context) {
       required: sys.crew?.required?.max ?? 0,
       passengersMax: sys.crew?.optional?.max ?? 0,
       passengers: sys.crew?.optional?.value ?? 0,
+      passengersAnonymous: passengerLoadOf(actor).anonymous,
+      passengersLoad: passengerLoadOf(actor),
       members: occupants.size,
       support: supportCount,
       total: crewCount
@@ -252,7 +255,15 @@ export async function buildSheetContext(sheet, context) {
     statuses: STATUS.map(([key, label]) => ({ key, label, active: !!sys.status?.[key] })),
     crewAlert: required > 0 && crewCount < required
       ? `Équipage requis : ${crewCount} / ${required}${supportCount ? ` (dont ${supportCount} en soutien)` : ""}` : null,
-    passengers: sys.crew?.optional ? `${sys.crew.optional.value ?? 0} / ${sys.crew.optional.max ?? 0}` : null,
+    passengers: (() => {
+      const list = getPassengers(actor).map(({ uuid, actor: a, count, group }) => ({
+        uuid, name: a?.name ?? "(introuvable)", img: tokenImg(uuid), missing: !a,
+        mine: !isGM && !!a?.isOwner, statuses: actorStatuses(a), count, group, many: count > 1
+      }));
+      const load = passengerLoadOf(actor);
+      const count = sys.crew?.optional ? `${load.total} / ${load.max}` : null;
+      return { list, count, over: load.over, anonymous: load.anonymous, show: isGM || list.length > 0 || load.total > 0 };
+    })(),
     postes: postesCtx,
     editPostes,
     hasNativeCrew: (sys.crew?.members?.length ?? 0) > 0,

@@ -1,5 +1,5 @@
 import { MODULE_ID } from "../constants.js";
-import { crewActors } from "./crew.js";
+import { aboardActors } from "./crew.js";
 import { escapeHTML, isResponsibleGM } from "./foundry-utils.js";
 import { appendJournal } from "./journal.js";
 import { apiPilot } from "./vehicle.js";
@@ -37,7 +37,7 @@ export async function awardJokerBennies(combat, combatant) {
   const seen = new Set();
   const names = [];
   for (const v of vehicles) {
-    for (const { actor } of crewActors(v)) {
+    for (const { actor } of aboardActors(v)) { // équipage et passagers
       if (seen.has(actor.uuid) || combatantActors.has(actor.uuid)) continue;
       seen.add(actor.uuid);
       if (!(actor.isWildcard ?? actor.system?.wildcard)) continue;

@@ -93,3 +93,16 @@ test("replenishShields : charges au maximum, journal ; null sans bouclier", asyn
   assert.match(v.getFlag("swade-vehicle", "journal").at(-1).text, /Bouclier rechargé/);
   assert.equal(await api.replenishShields(ship({ system: { additionalStats: {} } })), null);
 });
+
+test("API passagers : getPassengers, addPassenger, removePassenger", async () => {
+  const v = ship();
+  const aiko = makeCharacter({ uuid: "Actor.PX", name: "Aïko" });
+  aiko.prototypeToken = { actorLink: true };
+  aiko.statuses.add("distracted");
+  env.actors[aiko.uuid] = aiko;
+  assert.equal(await api.addPassenger(v, aiko), "Actor.PX");
+  assert.deepEqual(api.getPassengers(v).map((p) => [p.uuid, p.name, p.statuses, p.count, p.group]), [["Actor.PX", "Aïko", ["distracted"], 1, false]]);
+  assert.deepEqual(api.getPassengerLoad(v), { named: 1, anonymous: 0, total: 1, max: 0, over: false, free: 0 });
+  await api.removePassenger(v, "Actor.PX");
+  assert.deepEqual(api.getPassengers(v), []);
+});

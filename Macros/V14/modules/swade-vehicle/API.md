@@ -107,6 +107,11 @@ Une arme renvoyée par `getWeapons` :
 | `setWounds(ref, valeur, motif)` | fixe les Blessures ; au-delà du maximum, le véhicule devient une Épave (message dans le chat) |
 | `appendJournal(ref, texte | [textes])` | ajoute des entrées au journal du véhicule |
 | `fireWeapon(ref, weaponId, { shooter, mods })` | tir d'une arme du véhicule (voir ci-dessous) ; renvoie `{ vehicle, weapon, shooter, poste, mods, via }` ou `null` |
+| `getPassengers(ref)` | passagers : `[{ uuid, actor, name, count, group, statuses }]` ; `count` : nombre de personnes (1 pour un acteur lié) ; `group` : nombre modifiable (Extras) ; `statuses` : identifiants des états |
+| `getPassengerLoad(ref)` | `{ named, anonymous, total, max, over, free }` : passagers nommés, anonymes, total, places, surcharge, places libres |
+| `addPassenger(ref, acteur ou uuid, { count })` | ajoute un passager (MJ) ; renvoie l'UUID retenu (instance pour un Extra non lié) ou `null` |
+| `setPassengerCount(ref, acteur ou uuid, n)` | nombre de personnes d'un groupe d'Extras (MJ) ; sans effet sur un acteur lié |
+| `removePassenger(ref, acteur ou uuid)` | fait descendre un passager (MJ) |
 | `replenishShields(ref)` | recharge complète du bouclier, avec une entrée au journal ; renvoie `{ value, max }`, ou `null` sans bouclier ou sans droits (MJ ou propriétaire) |
 
 ### fireWeapon

@@ -109,3 +109,21 @@ test("Contexte : sans compétence réglée, la première compétence de l'acteur
   assert.deepEqual(ctx.editPostes[0].supports[0].skillOptions, [{ value: "notice", label: "Perception d6", selected: true }]);
   assert.equal(ctx.postes[0].supports[0].skillLabel, "Perception d6");
 });
+
+test("Contexte : passagers listés avec leurs états et le compte à bord", async () => {
+  const v = farStar();
+  const aiko = makeCharacter({ uuid: "Actor.PA", name: "Aïko" });
+  aiko.statuses.add("shaken");
+  env.actors[aiko.uuid] = aiko;
+  await v.setFlag("swade-vehicle", "passengers", ["Actor.PA", { uuid: "Actor.disparu", count: 4 }]);
+  await v.setFlag("swade-vehicle", "passengersAnonymous", 2);
+  v.system.crew.optional = { value: 7, max: 6 };
+  const ctx = await buildSheetContext({ document: v, postes: v.getFlag("swade-vehicle", "postes"), _tab: "utilisation", _locked: true, collapsed: new Set() }, {});
+  assert.equal(ctx.passengers.count, "7 / 6");
+  assert.equal(ctx.passengers.over, true);
+  assert.equal(ctx.crew.passengersAnonymous, 2);
+  assert.deepEqual(ctx.passengers.list.map((p) => [p.name, p.missing, p.statuses.map((s) => s.label)]),
+    [["Aïko", false, ["Secoué"]], ["(introuvable)", true, []]]);
+  assert.deepEqual(ctx.passengers.list.map((p) => p.count), [1, 4]);
+  assert.equal(ctx.passengers.show, true);
+});

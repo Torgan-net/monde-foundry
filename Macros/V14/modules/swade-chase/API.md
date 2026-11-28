@@ -1,6 +1,6 @@
 # API de swade-chase
 
-Version de l'API : **1** (`api.version`). Module : `swade-chase` 0.4.10.
+Version de l'API : **1** (`api.version`). Module : `swade-chase` 0.4.12.
 
 ```js
 const api = game.modules.get("swade-chase")?.api;

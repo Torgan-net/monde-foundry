@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.4.12 — 28/11/2026
+
+- Combat de poursuite SWADE (`chase`) : l'annonce dans le chat et le bloc Complication du panneau (avec son bouton « Lancer le jet ») sont conservés ; seule l'ouverture automatique de la fenêtre de jet de Manœuvre est supprimée, le système ouvrant déjà la sienne.
+
+## 0.4.11 — 28/11/2026
+
+- Combat de poursuite du système SWADE (`combat.type === "chase"`, SWADE 6.0.4) : le système ouvre déjà sa fenêtre de Complication sur un trèfle. Le module n'annonce plus la Complication et n'ouvre plus son propre jet (plus de doublon) ; le panneau bloque les actions jusqu'au résultat, que l'on reporte (Réussite / Échec) pour appliquer la conséquence (Bousculé, Échec critique, Pertes de contrôle).
+- Combat classique (`base`) : fonctionnement inchangé.
+
 ## 0.4.10 — 17/11/2026
 
 - Relecture des messages pour les véhicules :

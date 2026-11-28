@@ -7,10 +7,11 @@ import { actorFromUuid, getDragData, randomId } from "../services/foundry-utils.
 import { actorCombat } from "../services/heavy-metal.js";
 import { crewUuidFor, pruneInstances, referencedActors } from "../services/instances.js";
 import { jokerMods } from "../services/joker.js";
+import { addPassenger, passengerUuids, removePassenger, setAnonymousPassengers, setPassengerCount, syncViewers } from "../services/passengers.js";
 import { takeSupportMods } from "../services/support.js";
 import { onClearJournal, onCritical, onDivertPower, onOutOfControl, onRechargeEnergy, onReloadWeapon, onRepair, onRestorePower, onShieldEmergency, onShieldFull, onShieldSoak, onSpendEnergy, onToggleStatus, onWound } from "./actions-gm.js";
 import { onDamage, onDamageHM, onFire, onGroupRoll, onManeuver, onModAction, onPosteSkill, onWeaponAction } from "./actions-rolls.js";
-import { onAddPoste, onAddSupport, onClearOccupant, onClearSupportActor, onCollapseAll, onDeletePoste, onDeleteSupport, onImportCrew, onOpenItem, onOpenNative, onOpenTweaks, onSwitchTab, onToggleCollapse, onToggleLock } from "./actions-ui.js";
+import { onAddPoste, onAddSupport, onClearOccupant, onClearSupportActor, onCollapseAll, onDeletePoste, onDeleteSupport, onImportCrew, onOpenItem, onOpenNative, onOpenTweaks, onRemovePassenger, onSwitchTab, onToggleCollapse, onToggleLock } from "./actions-ui.js";
 import { buildSheetContext } from "./context.js";
 
 const { HandlebarsApplicationMixin } = foundry.applications.api;
@@ -80,6 +81,7 @@ export class SwadeVehicleSheet extends HandlebarsApplicationMixin(ActorSheetV2) 
       addPoste: onAddPoste,
       deletePoste: onDeletePoste,
       clearOccupant: onClearOccupant,
+      removePassenger: onRemovePassenger,
       clearJournal: onClearJournal,
       reloadWeapon: onReloadWeapon,
       spendEnergy: onSpendEnergy,
@@ -141,6 +143,9 @@ export class SwadeVehicleSheet extends HandlebarsApplicationMixin(ActorSheetV2) 
     const dropped = actorFromUuid(data.uuid);
     if (dropped?.type === "vehicle") return ui.notifications.warn("Un véhicule ne peut pas occuper un poste.");
 
+    // Dépôt dans la zone des passagers.
+    if (event.target.closest?.("[data-passengers]")) return addPassenger(this.document, data.uuid);
+
     const postes = this.postes;
     // Dépôt sur un soutien : l'acteur devient ce soutien.
     const supportEl = event.target.closest?.("[data-support-id]");
@@ -153,6 +158,7 @@ export class SwadeVehicleSheet extends HandlebarsApplicationMixin(ActorSheetV2) 
     let posteId = event.target.closest?.("[data-poste-id]")?.dataset.posteId;
     if (!posteId) posteId = await this._askPoste(postes, dropped?.name ?? "cet acteur");
     if (!posteId) return;
+    if (posteId === "passenger") return addPassenger(this.document, data.uuid);
     const uuid = await crewUuidFor(this.document, data.uuid); // Extra non lié : instance propre au véhicule
 
     if (posteId.startsWith("new:")) {
@@ -164,6 +170,8 @@ export class SwadeVehicleSheet extends HandlebarsApplicationMixin(ActorSheetV2) 
       p.occupant = uuid;
     }
     await this._savePostes(postes);
+    // Un passager qui prend un poste n'est plus passager.
+    if (passengerUuids(this.document).includes(uuid)) await removePassenger(this.document, uuid);
   }
 
   /** Choix du poste quand l'acteur est déposé hors d'une carte de poste. */
@@ -179,10 +187,13 @@ export class SwadeVehicleSheet extends HandlebarsApplicationMixin(ActorSheetV2) 
         <optgroup label="Nouveau poste">
           ${Object.entries(TYPE_LABEL).map(([k, l]) => `<option value="new:${k}">Nouveau poste : ${l}</option>`).join("")}
         </optgroup>
+        <optgroup label="Sans poste">
+          <option value="passenger">Passager (à bord, sans poste)</option>
+        </optgroup>
       </select>`;
     try {
       return await foundry.applications.api.DialogV2.prompt({
-        window: { title: "Affecter à un poste" },
+        window: { title: "Affecter à bord" },
         content,
         ok: { label: "Affecter", callback: (ev, button) => button.form.elements.poste.value }
       });
@@ -227,10 +238,13 @@ export class SwadeVehicleSheet extends HandlebarsApplicationMixin(ActorSheetV2) 
 
     if (!game.user.isGM) return;
 
-    html.querySelectorAll("article.swv-poste[data-poste-id]").forEach((el) => {
+    html.querySelectorAll("article.swv-poste[data-poste-id], [data-passengers]").forEach((el) => {
       el.addEventListener("dragenter", () => el.classList.add("is-over"));
       el.addEventListener("dragleave", (ev) => { if (!el.contains(ev.relatedTarget)) el.classList.remove("is-over"); });
     });
+    html.querySelectorAll("[data-passenger-count]").forEach((el) =>
+      el.addEventListener("change", () => setPassengerCount(this.document, el.dataset.uuid, el.value)));
+    html.querySelector("[data-passenger-anonymous]")?.addEventListener("change", (ev) => setAnonymousPassengers(this.document, ev.currentTarget.value));
     html.querySelectorAll("[data-support-field]").forEach((el) =>
       el.addEventListener("change", (ev) => this._onSupportField(ev)));
     html.querySelectorAll("[data-poste-field]").forEach((el) =>
@@ -331,7 +345,9 @@ export class SwadeVehicleSheet extends HandlebarsApplicationMixin(ActorSheetV2) 
       "system.crew.members": members
     });
     // Instances d'Extras créées pour ce véhicule et qui ne servent plus : supprimées.
-    await pruneInstances(this.document, referencedActors(postes, this.document.system?.crew?.members ?? members));
+    await pruneInstances(this.document, referencedActors(postes, this.document.system?.crew?.members ?? members, passengerUuids(this.document)));
+    // Les joueurs des personnages à bord voient la fiche.
+    await syncViewers(this.document);
   }
 
   async _onPosteField(event) {
@@ -475,3 +491,16 @@ Hooks.on("updateCombat", (combat, changes) => {
 });
 
 for (const hook of ["deleteCombat", "createCombatant", "deleteCombatant"]) Hooks.on(hook, () => refreshAllVehicleSheets());
+
+/* États des personnages à bord (occupants, soutiens, passagers) : les fiches de véhicule ouvertes se mettent à jour. */
+function refreshAboard(actor) {
+  if (!actor?.uuid) return;
+  for (const app of foundry.applications.instances?.values?.() ?? []) {
+    if (!(app instanceof SwadeVehicleSheet) || !app.rendered) continue;
+    const v = app.document;
+    if (referencedActors(v.getFlag(MODULE_ID, "postes"), v.system?.crew?.members, passengerUuids(v)).has(actor.uuid)) app.render();
+  }
+}
+const effectActor = (effect) => (effect?.parent instanceof Actor ? effect.parent : null);
+for (const hook of ["createActiveEffect", "updateActiveEffect", "deleteActiveEffect"]) Hooks.on(hook, (effect) => refreshAboard(effectActor(effect)));
+Hooks.on("updateActor", (actor, changes) => { if (actor.type !== "vehicle" && (changes.name || changes.img || changes.system)) refreshAboard(actor); });

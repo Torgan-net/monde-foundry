@@ -3,6 +3,7 @@
 import { MODULE_ID, TYPE_BY_ROLE, TYPE_LABEL } from "../constants.js";
 import { actorFromUuid, randomId } from "../services/foundry-utils.js";
 import { crewUuidFor } from "../services/instances.js";
+import { removePassenger } from "../services/passengers.js";
 import { SwadeVehicleSheet } from "./vehicle-sheet.js";
 
 export function onSwitchTab(event, target) {
@@ -36,6 +37,11 @@ export async function onDeletePoste(event, target) {
   });
   if (!ok) return;
   await this._savePostes(postes.filter((x) => x.id !== id));
+}
+
+export async function onRemovePassenger(event, target) {
+  if (!game.user.isGM) return;
+  await removePassenger(this.document, target.dataset.uuid);
 }
 
 export async function onClearOccupant(event, target) {

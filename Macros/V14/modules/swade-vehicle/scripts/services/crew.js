@@ -1,5 +1,6 @@
 import { CREW_STATUS, MODULE_ID } from "../constants.js";
 import { actorFromUuid, isResponsibleGM } from "./foundry-utils.js";
+import { passengerUuids } from "./passengers.js";
 
 export function resolveStatusId(key) {
   const ids = new Set(CONFIG.statusEffects.map((e) => e.id));
@@ -8,8 +9,15 @@ export function resolveStatusId(key) {
   return id ?? null;
 }
 
+/** Équipage : membres natifs (postes et soutiens synchronisés). */
 export function crewActors(vehicle) {
   const uuids = new Set((vehicle.system?.crew?.members ?? []).map((m) => m.uuid).filter(Boolean));
+  return [...uuids].map((uuid) => ({ uuid, actor: actorFromUuid(uuid) })).filter((e) => e.actor);
+}
+
+/** Tous les personnages à bord : équipage puis passagers. */
+export function aboardActors(vehicle) {
+  const uuids = new Set([...(vehicle.system?.crew?.members ?? []).map((m) => m.uuid), ...passengerUuids(vehicle)].filter(Boolean));
   return [...uuids].map((uuid) => ({ uuid, actor: actorFromUuid(uuid) })).filter((e) => e.actor);
 }
 
@@ -27,7 +35,7 @@ export function vehicleEffects(actor, vehicleUuid, statusId) {
  */
 export async function syncCrewStatus(vehicle, { removeAll = false } = {}) {
   const applied = foundry.utils.deepClone(vehicle.getFlag(MODULE_ID, "crewStatus") ?? {});
-  const crew = removeAll ? [] : crewActors(vehicle);
+  const crew = removeAll ? [] : aboardActors(vehicle); // équipage et passagers
   let changed = false;
 
   for (const key of Object.keys(CREW_STATUS)) {
@@ -64,7 +72,8 @@ export async function syncCrewStatus(vehicle, { removeAll = false } = {}) {
 Hooks.on("updateActor", (actor, changes) => {
   if (actor.type !== "vehicle" || !isResponsibleGM()) return;
   const statusChanged = Object.keys(CREW_STATUS).some((k) => foundry.utils.hasProperty(changes, `system.status.${k}`));
-  const crewChanged = foundry.utils.hasProperty(changes, "system.crew.members");
+  const crewChanged = foundry.utils.hasProperty(changes, "system.crew.members")
+    || foundry.utils.hasProperty(changes, `flags.${MODULE_ID}.passengers`);
   if (statusChanged || crewChanged) syncCrewStatus(actor).catch((err) => console.error(`${MODULE_ID} |`, err));
 });
 

@@ -1,7 +1,7 @@
 import { MODULE_ID } from "../constants.js";
 import { stripClasse } from "../rules/classes.js";
 import { CRIT_MAX, addCritical, criticalOutcome, outOfControlOutcome, speedMultiplier } from "../rules/tables.js";
-import { crewActors } from "./crew.js";
+import { aboardActors, crewActors } from "./crew.js";
 import { aeChange, escapeHTML, gmNote, statusIdFor } from "./foundry-utils.js";
 import { appendJournal } from "./journal.js";
 import { addVehicleWounds } from "./wounds.js";
@@ -35,11 +35,11 @@ export async function drawVehicleTable(settingKey, vehicle, flavor) {
   return roll.total;
 }
 
-/** Pose un état natif sur chaque membre d'équipage (durée gérée par SWADE). */
+/** Pose un état natif sur chaque personnage à bord, équipage et passagers (durée gérée par SWADE). */
 export async function crewToggleStatus(vehicle, statusId) {
   if (!statusId) return [];
   const names = [];
-  for (const { actor } of crewActors(vehicle)) {
+  for (const { actor } of aboardActors(vehicle)) {
     if (actor.statuses?.has(statusId)) continue;
     await actor.toggleStatusEffect(statusId, { active: true });
     names.push(actor.name);
@@ -122,7 +122,7 @@ export async function applyCritical(vehicle, { collision = false, rerollCrew = f
 export async function applyOutOfControl(vehicle) {
   const total = await drawVehicleTable("tableOutOfControl", vehicle, "Perte de contrôle");
   const log = [];
-  const crewNames = () => { const n = crewActors(vehicle).map((c) => c.actor.name); return n.length ? ` (${n.join(", ")})` : ""; };
+  const crewNames = () => { const n = aboardActors(vehicle).map((c) => c.actor.name); return n.length ? ` (${n.join(", ")})` : ""; };
   const outcome = outOfControlOutcome(total);
   if (outcome === "majorCollision") {
     await vehicle.update({ "system.status.isDistracted": true });

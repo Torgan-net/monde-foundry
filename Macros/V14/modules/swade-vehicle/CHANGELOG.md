@@ -1,5 +1,20 @@
 # Journal des versions
 
+## 0.8.1
+
+- Les passagers reçoivent les états du véhicule (Distrait, Vulnérable), sont Secoués en collision et reçoivent le Jeton du Joker, comme l'équipage.
+- Groupes d'Extras : nombre de personnes par passager (« × 12 ») ; un acteur lié compte pour 1.
+- Passagers anonymes (Conception) ; total à bord comparé aux places, avec alerte de surcharge.
+- API : `getPassengerLoad`, `setPassengerCount`, `addPassenger(…, { count })` ; `getPassengers` renvoie `count` et `group`.
+
+## 0.8.0 — passagers
+
+- Passagers nommés : personnages à bord sans poste (PJ hors poursuite, personnes transportées). Dépôt dans la zone « Passagers » ou choix « Passager » à l'affectation ; « descendre » pour les retirer.
+- Leurs états (Secoué, Distrait, Vulnérable…) sont affichés et mis à jour en direct, comme ceux des occupants (qui se mettent maintenant aussi à jour sans rouvrir la fiche).
+- Les joueurs dont un personnage est à bord (occupant, soutien, passager) voient la fiche du véhicule : droit Observateur accordé automatiquement, rendu à la descente.
+- Le compteur « à bord » des passagers suit les ajouts et retraits.
+- API : `getPassengers`, `addPassenger`, `removePassenger`.
+
 ## 0.7.4
 
 - L'onglet « Passerelle » devient « Utilisation », plus générique (du skateboard à la station spatiale). Il fait la paire avec « Conception ».

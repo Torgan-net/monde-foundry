@@ -85,6 +85,7 @@ Sur l'acteur véhicule :
 - `system.status.*`, `system.wounds.value` (jusqu'à max + 1 : épave).
 - Caractéristiques de l'onglet Conception, une valeur à la fois : `name`, `system.classification`, `size`, `scale`, `handling`, `topspeed.*`, `toughness.*`, `wounds.max`, `cost`, `driver.skill`, `crew.required.max`, `crew.optional.*`, `cargo.max`, `mods.max`, `energy.*`.
 - `system.additionalStats.shield` (charges), si la stat existe.
+- `ownership` : droit Observateur accordé aux joueurs dont un personnage est à bord, rendu au départ (trace dans `flags.swade-vehicle.viewGrants`). Passagers dans `flags.swade-vehicle.passengers` ([{ uuid, count }]) et `passengersAnonymous` ; total recopié dans `system.crew.optional.value`.
 - Effets actifs propres au module : « Dégradations critiques » et « Gestion de l'énergie ».
 
 Acteurs créés : une instance par Extra non lié déposé sur le véhicule (dossier « Équipages des véhicules », `flags.swade-vehicle.instanceOf` = modèle, `instanceFor` = véhicule). Elle est supprimée quand le véhicule ne la référence plus ou est supprimé. Les modèles ne sont jamais modifiés.

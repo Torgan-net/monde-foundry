@@ -9,6 +9,7 @@ import { fireWeaponFor } from "./services/fire.js";
 import { heavyMetalCombat, targetClasse } from "./services/heavy-metal.js";
 import { vehicleHasJoker } from "./services/joker.js";
 import { appendJournal } from "./services/journal.js";
+import { addPassenger, getPassengers, passengerLoadOf, removePassenger, setPassengerCount } from "./services/passengers.js";
 import { rollTrait } from "./services/rolls.js";
 import { replenishShield, shieldInfo } from "./services/shield.js";
 import { apiCrew, apiCurrentHandling, apiManeuverModifiers, apiPilot, apiPostes, apiWeapons, apiWoundPenalty, asVehicle } from "./services/vehicle.js";
@@ -89,6 +90,29 @@ export const api = {
     const v = asVehicle(ref);
     if (!v) { ui.notifications.warn("fireWeapon : véhicule introuvable."); return null; }
     return fireWeaponFor(v, weaponId, options);
+  },
+  getPassengers: (ref) => {
+    const v = asVehicle(ref);
+    return v ? getPassengers(v).map(({ uuid, actor, count, group }) => ({ uuid, actor, name: actor?.name ?? null, count, group, statuses: [...(actor?.statuses ?? [])] })) : [];
+  },
+  getPassengerLoad: (ref) => { const v = asVehicle(ref); return v ? passengerLoadOf(v) : null; },
+  setPassengerCount: async (ref, actorRef, count) => {
+    const v = asVehicle(ref);
+    const uuid = typeof actorRef === "string" ? actorRef : actorRef?.uuid;
+    if (!v || !uuid || !game.user.isGM) return;
+    await setPassengerCount(v, uuid, count);
+  },
+  addPassenger: async (ref, actorRef, options = {}) => {
+    const v = asVehicle(ref);
+    const uuid = typeof actorRef === "string" ? actorRef : actorRef?.uuid;
+    if (!v || !uuid || !game.user.isGM) return null;
+    return addPassenger(v, uuid, options);
+  },
+  removePassenger: async (ref, actorRef) => {
+    const v = asVehicle(ref);
+    const uuid = typeof actorRef === "string" ? actorRef : actorRef?.uuid;
+    if (!v || !uuid || !game.user.isGM) return;
+    await removePassenger(v, uuid);
   },
   replenishShields: async (ref) => {
     const v = asVehicle(ref);

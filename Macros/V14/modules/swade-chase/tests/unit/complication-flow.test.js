@@ -103,3 +103,28 @@ test("véhicule : l'annonce nomme le pilote et la Perte de contrôle", async () 
   assert.match(msg, /Perte de contrôle/);
   g4.actor.type = "character";
 });
+
+test("combat de poursuite SWADE (type « chase ») : annonce conservée, mais pas d'ouverture automatique du jet", async () => {
+  const kapla = cb("cKa");
+  const ja = cb("cJa");
+  world.combat.type = "chase";
+  world.combat.combatant = ja;
+  world.combat.round = 7;
+  world.combat.flags["swade-chase"].units.cJa = { status: "in" };
+  const msgs = stubs.created.length;
+  const rolls = rollsOf("Janar").length;
+  await mods.flow.startComplicationGM(world.combat);
+  assert.equal(stubs.created.length, msgs + 1);          // annonce conservée
+  assert.match(stubs.created.at(-1).content, /Complication : Janar/);
+  assert.equal(rollsOf("Janar").length, rolls);          // pas de jet ouvert
+  const c = unit("cJa").complication;
+  assert.equal(c.round, 7);
+  assert.equal(c.bySystem, true);                         // actions bloquées jusqu'au résultat
+  const app = new mods.panel.ChasePanel();
+  app.selectedId = "cJa";
+  app.lastTurnKey = `combat1:7:cJa`;
+  const ctx = await app._prepareContext();
+  assert.equal(ctx.unit.complicationBlock.bySystem, true);
+  world.combat.type = "base";
+  void kapla;
+});

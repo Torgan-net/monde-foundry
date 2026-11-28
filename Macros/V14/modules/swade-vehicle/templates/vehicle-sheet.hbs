@@ -206,8 +206,32 @@
     <p class="swv-empty">Aucun poste défini.{{#if isGM}} Déposez un acteur sur la fiche pour créer un poste, ou déverrouillez la fiche (mode Conception) pour les définir ou importer l'équipage natif.{{/if}}</p>
     {{/each}}
 
-    {{#if passengers}}
-    <div class="swv-band"><span class="swv-lbl">Passagers</span> <strong>{{passengers}}</strong></div>
+    {{#if passengers.show}}
+    <section class="swv-passengers" data-passengers>
+      <div class="swv-section-head">
+        <h2 class="swv-sec">Passagers</h2>
+        {{#if passengers.count}}<span class="swv-hint {{#if passengers.over}}is-alert{{/if}}">à bord : {{passengers.count}}{{#if passengers.over}} · surcharge !{{/if}}{{#if passengers.anonymous}} (dont {{passengers.anonymous}} anonymes){{/if}}</span>{{/if}}
+      </div>
+      <div class="swv-passenger-list">
+        {{#each passengers.list}}
+        <div class="swv-seat swv-passenger {{#if mine}}is-mine{{/if}}">
+          <img class="swv-token {{#if mine}}is-mine{{/if}}" src="{{img}}" alt="" data-uuid="{{uuid}}" title="Double-clic : ouvrir la fiche de {{name}}">
+          <span class="swv-who"><strong>{{name}}</strong>{{#if mine}}<br>vous{{/if}}</span>
+          {{#if group}}
+          {{#if ../isGM}}<label class="swv-passenger-count" title="Nombre de personnes">× <input type="number" min="1" step="1" data-passenger-count data-uuid="{{uuid}}" value="{{count}}"></label>
+          {{else}}{{#if many}}<span class="swv-hint">× {{count}}</span>{{/if}}{{/if}}
+          {{/if}}
+          {{#if statuses.length}}
+          <div class="swv-statuses">
+            {{#each statuses}}<span class="swv-st" title="{{label}}">{{#if img}}<img src="{{img}}" alt="">{{/if}}{{label}}</span>{{/each}}
+          </div>
+          {{/if}}
+          {{#if ../isGM}}<button type="button" class="swv-link" data-action="removePassenger" data-uuid="{{uuid}}">descendre</button>{{/if}}
+        </div>
+        {{/each}}
+        {{#if isGM}}<div class="swv-seat"><div class="swv-token is-empty">déposer</div><span class="swv-who">nouveau passager</span></div>{{/if}}
+      </div>
+    </section>
     {{/if}}
     {{/if}}
 
@@ -346,7 +370,8 @@
       <div class="swv-option">
         <span class="swv-check">Passagers</span>
         <label class="swv-field">Places <input type="number" min="0" step="1" data-sys-number="crew.optional.max" value="{{crew.passengersMax}}"></label>
-        <label class="swv-field">À bord <input type="number" min="0" step="1" data-sys-number="crew.optional.value" value="{{crew.passengers}}"></label>
+        <label class="swv-field">Anonymes <input type="number" min="0" step="1" data-passenger-anonymous value="{{crew.passengersAnonymous}}"></label>
+        <span class="swv-hint {{#if crew.passengersLoad.over}}is-alert{{/if}}">à bord : {{crew.passengersLoad.total}} ({{crew.passengersLoad.named}} nommés, {{crew.passengersLoad.anonymous}} anonymes){{#if crew.passengersLoad.over}} · surcharge !{{/if}}</span>
       </div>
       <div class="swv-option">
         <label class="swv-check"><input type="checkbox" data-feature="cargo" {{#if features.cargo}}checked{{/if}}> Cargaison</label>

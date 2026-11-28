@@ -71,7 +71,7 @@ test("Fiche : chaque action déclarée pointe vers une fonction, et les actions 
     "shieldSoak", "divertPower", "spendEnergy", "addPoste", "importCrew", "switchTab", "toggleLock", "openTweaks", "openNative", "addSupport", "deleteSupport", "clearSupportActor"]) {
     assert.ok(actions[name], `action ${name} absente`);
   }
-  assert.equal(Object.keys(actions).length, 36);
+  assert.equal(Object.keys(actions).length, 37);
 });
 
 test("API : soutiens multiples d'un poste et bonus cumulé", async () => {

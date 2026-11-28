@@ -1,4 +1,4 @@
-/* SWADE Vehicle – Fiche véhicule · v0.7.4 */
+/* SWADE Vehicle – Fiche véhicule · v0.8.1 */
 .swade-vehicle-sheet .window-content { padding: 0; background: #f4f1ea; color: #1f1d1a; }
 .swade-vehicle-sheet .swv-sheet { display: flex; flex-direction: column; height: 100%; font-family: Signika, sans-serif; }
 
@@ -201,3 +201,10 @@
 
 /* Images : la plus grande dimension tient dans le cadre (pas de recadrage). */
 .swade-vehicle-sheet img, .swv-card-head img, .swv-support-card img { object-fit: contain; }
+
+/* Passagers */
+.swade-vehicle-sheet .swv-passengers { margin-top: 10px; border-radius: 8px; }
+.swade-vehicle-sheet .swv-passengers.is-over { outline: 2px dashed #7c2d12; }
+.swade-vehicle-sheet .swv-passenger-list { display: flex; flex-wrap: wrap; gap: 10px; padding: 6px 4px; }
+.swade-vehicle-sheet .swv-passenger-count { display: flex; gap: 2px; align-items: center; font-size: 11px; }
+.swade-vehicle-sheet .swv-passenger-count input { width: 44px; height: 20px; text-align: center; }

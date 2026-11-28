@@ -83,7 +83,19 @@ Le bonus de soutien en attente du poste s'ajoute automatiquement au jet suivant 
 
 ### Passagers
 
-La liste des passagers indique qui est à bord sans tenir de poste.
+Les passagers sont les personnages à bord **sans poste** : par exemple des PJ qui ne participent pas à une poursuite, ou des personnes transportées.
+
+- **Ajout** (MJ) : déposer l'acteur dans la zone « Passagers » de l'onglet Utilisation, ou le déposer ailleurs sur la fiche et choisir « Passager (à bord, sans poste) ». La règle des instances s'applique : un Extra non lié devient une copie propre au véhicule, un acteur lié (un PJ) est référencé tel quel.
+- **Affichage** : chaque passager apparaît avec son portrait et **ses états** (Secoué, Distrait, Vulnérable…), mis à jour en direct. Un double-clic ouvre sa fiche, si l'on y a accès.
+- **Nombre** : un groupe d'Extras (acteur non lié) peut représenter plusieurs personnes : le MJ saisit le nombre (« × 12 ») sous son portrait. Un acteur lié (un PJ) compte toujours pour 1.
+- **Anonymes** : dans la Conception, « Anonymes » compte les passagers sans acteur.
+- **Capacité** : le total à bord (passagers nommés avec leur nombre, plus les anonymes) est comparé aux **Places** du véhicule. En cas de dépassement, l'onglet Utilisation et la Conception affichent « surcharge ! » et une alerte apparaît. Le total est recopié dans le compteur de passagers du système.
+- **Retrait** : « descendre ». Un passager déposé sur un poste devient occupant et quitte la liste ; un occupant ne peut pas être aussi passager.
+- **États du véhicule** : les passagers sont à bord comme l'équipage. Les états Distrait et Vulnérable du véhicule leur sont reportés (et retirés à la descente), une collision les rend Secoués, et un Joker tiré par le véhicule donne un Jeton aux Jokers passagers. Seul le résultat « Équipage » d'une Dégradation critique hors collision touche un membre d'équipage, pas un passager.
+
+### Accès des joueurs à la fiche
+
+Les joueurs dont un personnage est à bord (occupant d'un poste, acteur de soutien ou passager) reçoivent automatiquement le droit **Observateur** sur le véhicule : ils voient la fiche, sans pouvoir la modifier. Quand leur dernier personnage descend, le module leur rend leur droit d'avant. Un droit donné ou modifié par le MJ n'est jamais repris. Les jets restent réservés aux propriétaires de l'occupant de chaque poste.
 
 ---
 

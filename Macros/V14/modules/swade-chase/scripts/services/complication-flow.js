@@ -27,6 +27,11 @@ function rollerPhrase(combatant, mode) {
   return name ? ` du ${word} ${escapeHTML(name)}` : ` du ${word}`;
 }
 
+/** Combat de poursuite géré par le système SWADE (Combat de type « chase »). */
+export function isSystemChase(combat) {
+  return combat?.type === "chase";
+}
+
 /** Complication en attente pour ce round ? */
 export function pendingComplication(unit, round) {
   const c = unit?.complication;
@@ -44,7 +49,11 @@ export async function startComplicationGM(combat) {
   if (u.unit.complication?.round === combat.round) return;
 
   const chaseCard = chaseCardOf(view, current.id);
-  const c = { round: combat.round, suit: chaseCard?.suit ?? null, state: "pending", suggested: null, result: null };
+  // Combat de poursuite du système SWADE (type « chase », constaté sur SWADE 6.0.4) : le système ouvre
+  // lui-même sa fenêtre de Complication. On garde l'annonce et le bloc du panneau, mais on n'ouvre pas
+  // automatiquement notre jet de Manœuvre (doublon).
+  const bySystem = isSystemChase(combat);
+  const c = { round: combat.round, suit: chaseCard?.suit ?? null, state: "pending", suggested: null, result: null, bySystem };
   await writeUnit(combat, current.id, { complication: c, complicationRound: combat.round });
 
   const comp = complicationFor(c.suit, { cityStreets: view.chase.cityStreets, mode: u.unit.mode, rooftops: view.chase.rooftops });
@@ -57,7 +66,7 @@ export async function startComplicationGM(combat) {
     speaker: ChatMessage.getSpeaker({ actor: current.actor, token: current.token })
   });
 
-  if (c.suit) {
+  if (c.suit && !bySystem) {
     const player = game.users.find((usr) => usr.active && !usr.isGM && current.actor?.testUserPermission(usr, "OWNER"));
     await broadcast("promptUnitComplication", { combatId: combat.id, combatantId: current.id, userId: (player ?? game.user).id });
   }
@@ -130,6 +139,7 @@ export function complicationBlock(combat, combatant, unit, canAct) {
     suits: SUITS.map((s) => ({ value: s, label: `${SUIT_SYMBOLS[s]} ${SUIT_LABELS[s]}` })),
     suggestedSuccess: c.suggested === "success", suggestedFailure: c.suggested === "failure",
     busy: c.state === "resolving",
+    bySystem: !!c.bySystem,
     canAct
   };
 }
