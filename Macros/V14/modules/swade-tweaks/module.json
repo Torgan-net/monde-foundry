@@ -1,8 +1,8 @@
 {
   "id": "swade-tweaks",
   "title": "SWADE Tweaks",
-  "description": "Groupes du Combat Tracker SWADE : nom et image du meneur, icône distinctive ; redéfinition du combattant actif par clic droit.",
-  "version": "1.3.0",
+  "description": "Groupes du Combat Tracker SWADE : nom et image du meneur, icône distinctive ; redéfinition du combattant actif par clic droit ; corrections d'affichage des icônes d'état (HUD, Monk's Little Details, suivi de combat) ; meneur hors combat remplacé avec la carte du groupe ; groupes cachés ou vaincus.",
+  "version": "1.4.1",
   "compatibility": { "minimum": "14", "verified": "14" },
   "relationships": {
     "systems": [{ "id": "swade", "type": "system", "compatibility": { "minimum": "6.0" } }]

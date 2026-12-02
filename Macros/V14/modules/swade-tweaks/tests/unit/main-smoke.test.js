@@ -77,10 +77,39 @@ test("setup : enregistré pour modifier la classe du suivi de combat", () => {
   assert.ok(handler("once", "setup"));
 });
 
-test("init : réglage turnHooks enregistré (monde, actif par défaut)", () => {
+test("init : enregistre les réglages d'affichage (portée client)", () => {
   handler("once", "init")();
-  const r = game.settings.registered.find((x) => x.key === "turnHooks");
-  assert.ok(r);
-  assert.equal(r.data.scope, "world");
-  assert.equal(r.data.default, true);
+  const def = game.settings.registered.get("swade-tweaks.fixStatusColors");
+  assert.ok(def);
+  assert.equal(def.scope, "client");
+});
+
+test("ready : applique les corrections d'affichage", () => {
+  handler("once", "ready")();
+  assert.ok(document.body.classList.contains("swade-tweaks--status-colors"));
+});
+
+test("1.4.0 : hooks des groupes (meneur, affichage) enregistrés", () => {
+  for (const name of ["preUpdateCombatantGroup", "renderCombatTracker"]) {
+    assert.ok(handler("on", name), `hook ${name} manquant`);
+  }
+});
+
+test("1.4.0 : preUpdateCombatantGroup mémorise l'ancien meneur dans les options", () => {
+  const leader = makeCombatant({ id: "c1", name: "Elharn", group: "g1", system: { suitValue: 3, cardValue: 7, hasJoker: false, cardString: "7♥" } });
+  const combat = makeCombat({ combatants: [leader], groups: [{ id: "g1", name: "Groupe d'Elharn", leader: "c1" }] });
+  const group = combat.groups.get("g1");
+  const options = {};
+  handler("on", "preUpdateCombatantGroup")(group, { system: { leader: "c2" } }, options);
+  assert.equal(options["swade-tweaks.leaderSnapshot"].from, "c1");
+});
+
+
+test("1.4.0 : preUpdateCombatant enregistré (instantané avant mise hors combat)", () => {
+  assert.ok(handler("on", "preUpdateCombatant"));
+});
+
+test("1.4.1 : version annoncée", async () => {
+  const { VERSION } = await import("../../scripts/constants.js");
+  assert.equal(VERSION, "1.4.1");
 });

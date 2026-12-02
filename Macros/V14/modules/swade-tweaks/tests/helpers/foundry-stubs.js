@@ -6,13 +6,14 @@
 export const DEFAULT_ICON = "icons/environment/people/charge.webp";
 
 /** Installe game, foundry, CONFIG, Hooks sur globalThis ; renvoie le journal des hooks */
-export function installFoundryStubs({ isGM = true, settings = {} } = {}) {
+export function installFoundryStubs({ isGM = true, activeModules = [] } = {}) {
   const hooks = { on: [], once: [], callAll: [] };
 
   globalThis.Hooks = {
     on: (name, fn) => hooks.on.push({ name, fn }),
     once: (name, fn) => hooks.once.push({ name, fn }),
-    callAll: (name, ...args) => hooks.callAll.push({ name, args })
+    callAll: (name, ...args) => hooks.callAll.push({ name, args }),
+    off: () => {}
   };
 
   globalThis.foundry = {
@@ -31,32 +32,80 @@ export function installFoundryStubs({ isGM = true, settings = {} } = {}) {
 
   globalThis.CONFIG = { SWADE: { combat: { group: { icon: DEFAULT_ICON } } } };
 
-  const modules = new Map([["swade-tweaks", { id: "swade-tweaks" }]]);
+  const modules = new Map([["swade-tweaks", { id: "swade-tweaks", active: true }]]);
+  for (const id of activeModules) modules.set(id, { id, active: true });
+
+  // Réglages : register enregistre la définition, get/set lisent et écrivent la valeur
+  const registered = new Map();
+  const values = new Map();
+  const settings = {
+    registered,
+    register(ns, key, def) { registered.set(`${ns}.${key}`, def); values.set(`${ns}.${key}`, def.default); },
+    get(ns, key) { return values.get(`${ns}.${key}`); },
+    async set(ns, key, value) {
+      values.set(`${ns}.${key}`, value);
+      registered.get(`${ns}.${key}`)?.onChange?.(value);
+      return value;
+    }
+  };
+
   globalThis.game = {
     user: { isGM },
-    settings: {
-      values: { "swade-tweaks.turnHooks": true, ...settings },
-      registered: [],
-      register(ns, key, data) { this.registered.push({ ns, key, data }); },
-      get(ns, key) { return this.values[`${ns}.${key}`]; }
-    },
     users: { activeGM: { isSelf: isGM } },
     modules,
+    settings,
     combats: []
   };
+
+  globalThis.document = makeDocument();
 
   return hooks;
 }
 
+/** document factice : body.classList et getElementById */
+export function makeDocument({ elements = {} } = {}) {
+  const classes = new Set();
+  return {
+    body: {
+      classList: {
+        add: (...c) => c.forEach((x) => classes.add(x)),
+        remove: (...c) => c.forEach((x) => classes.delete(x)),
+        toggle: (c, force) => {
+          const on = force ?? !classes.has(c);
+          if (on) classes.add(c); else classes.delete(c);
+          return on;
+        },
+        contains: (c) => classes.has(c)
+      },
+      classes
+    },
+    getElementById: (id) => elements[id] ?? null,
+    querySelector: () => null
+  };
+}
+
 /** Combattant factice */
-export function makeCombatant({ id, name, img = null, tokenImg = null, actorImg = null, group = null }) {
+export function makeCombatant({
+  id, name, img = null, tokenImg = null, actorImg = null, group = null,
+  system = null, defeated = false, hidden = false
+}) {
   return {
     id,
     name,
     img,
     group,
+    defeated,
+    hidden,
+    system: system ?? { suitValue: null, cardValue: null, hasJoker: false, cardString: "" },
     token: tokenImg ? { texture: { src: tokenImg } } : null,
-    actor: actorImg ? { img: actorImg } : null
+    actor: actorImg ? { img: actorImg } : null,
+    writes: [],
+    async update(changes, options) {
+      this.writes.push({ changes, options });
+      if (changes.system) Object.assign(this.system, changes.system);
+      for (const [k, v] of Object.entries(changes)) if (k !== "system") this[k] = v;
+      return this;
+    }
   };
 }
 
@@ -79,11 +128,21 @@ export function makeCombat({ combatants = [], groups = [] }) {
       name: g.name,
       img: g.img ?? DEFAULT_ICON,
       system: { leader: g.leader ?? null },
+      initiative: g.initiative ?? null,
       parent: combat,
       writes: [],
+      get members() {
+        return new Set([...combat.combatants.values()].filter((c) => c.group === this.id));
+      },
+      get hidden() { return [...this.members].every((m) => m.hidden); },
+      get defeated() { return [...this.members].every((m) => m.defeated); },
       async update(changes, options) {
         this.writes.push({ changes, options });
-        Object.assign(this, changes);
+        for (const [k, v] of Object.entries(changes)) {
+          if (k === "system.leader") this.system.leader = v;
+          else if (k === "system") Object.assign(this.system, v);
+          else this[k] = v;
+        }
         return this;
       }
     };
