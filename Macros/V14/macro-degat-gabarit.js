@@ -1,8 +1,8 @@
 /**
- * Explosion — dégâts de zone sur plusieurs jetons
+ * Application sur gabarit — dégâts ou jet de résistance (états) sur plusieurs jetons
  * SWADE 6.x · Foundry VTT v14 · macro de type « Script » (à exécuter par le MJ)
  *
- * 1. Sélectionner les jetons touchés par l'explosion.
+ * 1. Sélectionner les jetons touchés par le gabarit (ou une région).
  * 2. Lancer la macro : nature des dégâts, formule, PA, case « Appliquer directement ».
  * 3. Un jet de dégâts est fait pour CHAQUE jeton, avec la formule telle que saisie (ajouter « x » pour faire exploser les dés).
  *    - Case cochée : Secoué / Blessures appliqués d'office.
@@ -74,6 +74,10 @@
     return diff >= 4 ? "raise" : "success";
   };
 
+  /** États à appliquer selon le niveau : la Prouesse s'ajoute au Succès (sans doublon). */
+  const ruleResistStates = (level, succ, raise) =>
+    level === "raise" ? [...new Set([...succ, ...raise])] : level === "success" ? [...succ] : [];
+
   /** Encaissement : chaque succès et chaque Prouesse (tranche de 4) retire une Blessure. */
   const ruleSoak = (soakTotal, wounds) => {
     const removed = Math.min(wounds, Math.max(0, Math.floor(soakTotal / 4)));
@@ -93,8 +97,8 @@
     try { return JSON.parse(localStorage.getItem(STORE_KEY) ?? "{}"); } catch { return {}; }
   };
   const savePrefs = (p) => {
-    // La formule de dégâts n'est pas mémorisée : le champ démarre toujours vide.
-    try { localStorage.setItem(STORE_KEY, JSON.stringify({ ...p, formula: "" })); } catch { /* sans importance */ }
+    // Formule, PA et seuil ne sont pas mémorisés : ces champs démarrent toujours vides (valeur d'exemple en grisé).
+    try { localStorage.setItem(STORE_KEY, JSON.stringify({ ...p, formula: "", pa: "", threshold: "" })); } catch { /* sans importance */ }
   };
 
   const isWildcard = (a) => a.isWildcard ?? a.system?.wildcard ?? a.type === "character";
@@ -128,7 +132,7 @@
         game.dice3d.showForRoll(benny, game.user, true, null, false);
       }
     } catch (err) {
-      console.warn("Explosion | animation du Jeton impossible", err);
+      console.warn("Gabarit | animation du Jeton impossible", err);
     }
   };
 
@@ -202,7 +206,7 @@
   };
 
   // ---------- sélection ----------
-  if (!game.user.isGM) return ui.notifications.warn("Explosion : macro réservée au MJ.");
+  if (!game.user.isGM) return ui.notifications.warn("Gabarit : macro réservée au MJ.");
   // Régions sélectionnées (couche Régions) : par la couche, et par l'état « contrôlé » des objets
   const regions = [
     ...new Set([...(canvas.regions?.controlled ?? []), ...(canvas.regions?.placeables ?? []).filter((r) => r.controlled)]),
@@ -226,7 +230,7 @@
       });
     } catch (err) {
       regionError = err;
-      console.error("Explosion | test de région impossible", err);
+      console.error("Gabarit | test de région impossible", err);
       return false;
     }
   };
@@ -240,8 +244,8 @@
   if (!tokens.length) {
     return ui.notifications.warn(
       regions.length
-        ? `Explosion : ${plural(regions.length, "région sélectionnée", "régions sélectionnées")} (${regions.map(regionName).join(", ")}), mais aucun jeton ne la touche${regionError ? ` (erreur : ${regionError.message})` : ""}.`
-        : "Explosion : sélectionne des jetons, ou une région (couche Régions) contenant des jetons.",
+        ? `Gabarit : ${plural(regions.length, "région sélectionnée", "régions sélectionnées")} (${regions.map(regionName).join(", ")}), mais aucun jeton ne la touche${regionError ? ` (erreur : ${regionError.message})` : ""}.`
+        : "Gabarit : sélectionne des jetons, ou une région (couche Régions) contenant des jetons.",
     );
   }
   const regionInfo = regions.length
@@ -272,7 +276,7 @@
         <thead><tr>
           <th style="text-align:left;padding:2px 6px;">État</th>
           <th style="width:80px;" title="Le seuil l'emporte">Succès</th>
-          <th style="width:80px;" title="Le seuil l'emporte d'au moins 4">Prouesse</th>
+          <th style="width:80px;" title="Le seuil l'emporte d'au moins 4 : ces états s'ajoutent à ceux du Succès">+ Prouesse</th>
         </tr></thead>
         <tbody>${STATUSES.map(
           (st) => `<tr>
@@ -288,7 +292,7 @@
   const prefs = loadPrefs();
   const mode = prefs.mode === "resist" ? "resist" : "damage";
   const params = await DialogV2.prompt({
-    window: { title: `Explosion (${plural(tokens.length, "jeton", "jetons")})` },
+    window: { title: `Application sur gabarit (${plural(tokens.length, "jeton", "jetons")})` },
     position: { width: 520 },
     content: `
       <p style="margin:0 0 8px;opacity:.85;font-size:.95em;">
@@ -314,7 +318,7 @@
           <label>Formule</label>
           <input type="text" name="formula" value="" placeholder="3d6x">
           <label>PA</label>
-          <input type="number" name="pa" value="${esc(prefs.pa ?? 0)}" min="0" step="1">
+          <input type="number" name="pa" value="" placeholder="0" min="0" step="1">
         </div>
       </fieldset>
 
@@ -322,14 +326,11 @@
         <legend>Jet de résistance</legend>
         <div style="${GRID}margin-bottom:8px;">
           <label>Seuil (jet de l'attaquant)</label>
-          <input type="number" name="threshold" value="${esc(prefs.threshold ?? 8)}" step="1">
+          <input type="number" name="threshold" value="" placeholder="8" step="1">
           <label>Jet de contre</label>
           <select name="attr">${Object.entries(ATTRS).map(([k, v]) => `<option value="${k}" ${(prefs.attr ?? "spirit") === k ? "selected" : ""}>${v}</option>`).join("")}</select>
         </div>
         ${statusTable(prefs.succ ?? ["shaken"], prefs.raise ?? [])}
-        <p style="margin:6px 0 0;opacity:.75;font-size:.9em;">
-          Un jet par jeton contre le seuil. Égalité ou jet supérieur : le jeton résiste. La Prouesse applique sa propre liste, qui ne s'ajoute pas à celle du Succès.
-        </p>
       </fieldset>`,
     ok: {
       label: "Lancer",
@@ -362,14 +363,14 @@
         root.querySelectorAll("input[name=mode]").forEach((el) => el.addEventListener("change", sync));
         sync();
       } catch (err) {
-        console.warn("Explosion | bascule d'affichage impossible, les deux sections restent visibles", err);
+        console.warn("Gabarit | bascule d'affichage impossible, les deux sections restent visibles", err);
       }
     },
     rejectClose: false,
   });
   if (!params) return;
 
-  const nature = params.nature || "explosion";
+  const nature = params.nature || "gabarit";
 
   /** État d'un acteur après traitement : Blessures et états actifs. */
   const afterText = (actor) => {
@@ -392,11 +393,11 @@
       })
       .join("");
     const errors = all.filter((r) => r.error).length;
-    console.log("Explosion | récapitulatif", all);
+    console.log("Gabarit | récapitulatif", all);
     await ChatMessage.create({
-      speaker: ChatMessage.getSpeaker({ alias: "Explosion" }),
+      speaker: ChatMessage.getSpeaker({ alias: "Gabarit" }),
       content: `
-        <div class="swade-explosion">
+        <div class="swade-gabarit">
           <strong>${esc(title)}</strong> <span style="opacity:.7">(${esc(subtitle)})</span><br>
           ${regionInfo ? `<span style="opacity:.8">Région : ${esc(regionInfo)}</span><br>` : ""}
           <span style="opacity:.8">${plural(selected.length, "jeton ciblé", "jetons ciblés")} · ${plural(all.length, "ligne", "lignes")} ci-dessous${errors ? ` · ${plural(errors, "erreur", "erreurs")}` : ""}</span>
@@ -407,12 +408,12 @@
 
   // ---------- mode « jet de résistance » ----------
   if (params.mode === "resist") {
-    if (!Number.isFinite(params.threshold)) return ui.notifications.warn("Explosion : seuil manquant.");
-    if (!params.succ.length && !params.raise.length) return ui.notifications.warn("Explosion : choisis au moins un état à appliquer.");
+    if (!Number.isFinite(params.threshold)) return ui.notifications.warn("Gabarit : seuil manquant.");
+    if (!params.succ.length && !params.raise.length) return ui.notifications.warn("Gabarit : choisis au moins un état à appliquer.");
     savePrefs(params);
 
     const attrLabel = ATTRS[params.attr] ?? params.attr;
-    const levelStates = (level) => (level === "raise" ? params.raise : level === "success" ? params.succ : []);
+    const levelStates = (level) => ruleResistStates(level, params.succ, params.raise);
     const levelLabel = { none: "Résiste", success: "Succès du seuil", raise: "Prouesse du seuil" };
     const statesText = (ids) => ids.map(statusLabel).join(", ");
 
@@ -422,8 +423,8 @@
         const r = await actor.rollAttribute(params.attr, { flavour: `Résister (${nature}) — seuil ${params.threshold}` });
         return r ? r.total : null;
       } catch (err) {
-        console.error("Explosion | rollAttribute a échoué", err);
-        ui.notifications.error("Explosion : le jet de résistance a échoué (voir la console).");
+        console.error("Gabarit | rollAttribute a échoué", err);
+        ui.notifications.error("Gabarit : le jet de résistance a échoué (voir la console).");
         return null;
       }
     };
@@ -509,7 +510,7 @@
           if (choice === "retry") {
             const t = await resistRoll(actor);
             if (t === null) continue;
-            if (!(await spendBenny(actor))) ui.notifications.warn("Explosion : le Jeton n'a pas pu être déduit.");
+            if (!(await spendBenny(actor))) ui.notifications.warn("Gabarit : le Jeton n'a pas pu être déduit.");
             total = t;
             level = ruleResist({ threshold: params.threshold, total });
             continue;
@@ -522,12 +523,12 @@
       }
       results.push({ name: token.name, total, target: params.threshold, line, after: afterText(actor) });
       } catch (err) {
-        console.error(`Explosion | erreur sur ${token.name}`, err);
+        console.error(`Gabarit | erreur sur ${token.name}`, err);
         results.push({ name: token.name, line: `erreur : ${err.message} (une partie a pu être appliquée, voir ci-dessous)`, error: true, after: token.actor ? afterText(token.actor) : "" });
       }
     }
     await postSummary({
-      title: `Explosion — ${nature}`,
+      title: `Gabarit — ${nature}`,
       subtitle: `${attrLabel} contre seuil ${params.threshold}`,
       cols: [attrLabel, "Seuil"],
       results,
@@ -536,9 +537,9 @@
   }
 
   // ---------- mode « dégâts » ----------
-  if (!params.formula) return ui.notifications.warn("Explosion : formule de dégâts vide.");
+  if (!params.formula) return ui.notifications.warn("Gabarit : formule de dégâts vide.");
   const rollFormula = params.formula;
-  if (!Roll.validate(rollFormula)) return ui.notifications.error(`Explosion : formule invalide (${params.formula}).`);
+  if (!Roll.validate(rollFormula)) return ui.notifications.error(`Gabarit : formule invalide (${params.formula}).`);
   savePrefs(params);
 
   // ---------- fenêtre de validation d'un jeton (sur le modèle de la macro du compendium SWADE) ----------
@@ -643,12 +644,12 @@
     try {
       r = await actor.rollAttribute("vigor", { flavour: `Encaisser (${nature})`, additionalMods: soakMods(actor) });
     } catch (err) {
-      console.error("Explosion | rollAttribute a échoué", err);
-      ui.notifications.error("Explosion : le jet de Vigueur a échoué (voir la console).");
+      console.error("Gabarit | rollAttribute a échoué", err);
+      ui.notifications.error("Gabarit : le jet de Vigueur a échoué (voir la console).");
       return null;
     }
     if (!r) return null;
-    if (!free && !(await spendBenny(actor))) ui.notifications.warn("Explosion : le Jeton n'a pas pu être déduit.");
+    if (!free && !(await spendBenny(actor))) ui.notifications.warn("Gabarit : le Jeton n'a pas pu être déduit.");
     return r.total;
   };
 
@@ -668,7 +669,7 @@
     const roll = await new Roll(rollFormula).evaluate();
     await roll.toMessage({
       speaker: ChatMessage.getSpeaker({ token: token.document }),
-      flavor: `Explosion (${esc(nature)}) — ${esc(token.name)}`,
+      flavor: `Gabarit (${esc(nature)}) — ${esc(token.name)}`,
     });
 
     const toughness = Number(actor.system?.stats?.toughness?.value ?? 0);
@@ -733,14 +734,14 @@
     }
     results.push({ name: token.name, total: damage, target: out.target, line, after: afterText(actor) });
     } catch (err) {
-      console.error(`Explosion | erreur sur ${token.name}`, err);
+      console.error(`Gabarit | erreur sur ${token.name}`, err);
       results.push({ name: token.name, line: `erreur : ${err.message} (une partie a pu être appliquée, voir ci-dessous)`, error: true, after: token.actor ? afterText(token.actor) : "" });
     }
   }
 
   // ---------- compte rendu dans le chat ----------
   await postSummary({
-    title: `Explosion — ${nature}`,
+    title: `Gabarit — ${nature}`,
     subtitle: `${params.formula}${params.pa ? `, PA ${params.pa}` : ""}`,
     cols: ["Dégâts", "Rés."],
     results,
